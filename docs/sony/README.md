@@ -29,31 +29,38 @@ The first two rows are blocked in code, along with Deepblue's other protected
 packages: WebView, Katniss (voice/search), text to speech, fused location and
 the screensaver.
 
-## Launcher swap: feasible, not built
+## Launcher swap
 
-| Evidence | Result |
+Status: **built, tested only against a fake TV.** Needs Google TV with
+`com.google.android.apps.tv.launcherx`; the tool refuses otherwise.
+
+1. Install a launcher, such as Projectivy, from the Play Store on the TV.
+2. Preview. A wrong package name prints the Home apps that are installed.
+
+   ```sh
+   python3 tvclean.py TV_IP --launcher PACKAGE
+   ```
+
+3. Add `--apply`. The stock launcher stays enabled as a fallback.
+4. Press Home on the real remote. If the old screen opens, or the tool says the
+   stock launcher still owns Home, run it again with `--apply --disable-stock`.
+
+`--restore` brings back the stock launcher **and** undoes package cleanup.
+
+| Protection | Why |
 |---|---|
-| Deepblue, A80CJ, Android 12 | Works by disabling the two stock packages |
-| Mustafa, BRAVIA, model not stated | Works by setting Home, stock launcher left enabled |
+| Swap runs separately from cleanup | A failure has one possible cause |
+| Stops if a stock package owns saved Wi-Fi | Disabling it would delete the network and cut off ADB. Forget and rejoin the network in Settings first |
+| Disables `setupwraith` before `launcherx` | The setup app can otherwise take Home and crash-loop |
+| Checks Home before rebooting, then again after | Undoes the swap if the new launcher is not Home |
+
+| Evidence from others | Result |
+|---|---|
+| Deepblue, A80CJ, Android 12 | Worked with both stock packages disabled |
+| Mustafa, BRAVIA, model not stated | Worked by setting Home, stock launcher enabled |
 | Mustafa, Hisense, Android TV 10 | Failed: Home button did nothing |
 
-Sequence for a Google TV BRAVIA:
-
-1. Check who owns the saved Wi-Fi network. If it is `launcherx` or
-   `setupwraith`, forget it and rejoin through Settings, or use Ethernet.
-   Otherwise disabling that package takes the TV offline and ADB with it.
-2. Install the launcher and confirm it is listed as a Home app.
-3. Make it Home with `cmd role add-role-holder android.app.role.HOME PACKAGE`.
-4. Press Home on the real remote. If that works, stop here: the stock launcher
-   can stay enabled, which is the safer result.
-5. Only if needed, disable `setupwraith` and then `launcherx`.
-6. Reboot check, with the new launcher as the expected Home.
-
-Restore must enable both stock packages **and** return the Home role to
-`com.google.android.apps.tv.launcherx`.
-
-Unknown: Android 13 and newer, older Android TV BRAVIAs that use a different
-launcher package, and whether Google updates undo the swap.
+Unknown: Android 13 and newer, and whether Google updates undo the swap.
 
 ## Sources
 

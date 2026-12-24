@@ -1,0 +1,18 @@
+Do these on the TV. Menu names vary by model and year.
+
+1. Block ads
+   Settings > All Settings > Connection > Network > Network Status > IP Settings
+   > DNS Setting > Enter manually > {dns}
+   Write down the current value first. Restart the TV afterwards.
+2. Stop tracking
+   Settings > All Settings > General & Privacy > Terms & Privacy > Privacy Choices
+   Turn off Viewing Information Services and Interest-Based Advertising.
+   Voice Recognition Services too, if you never use voice.
+3. Stop things opening by themselves
+   Settings > All Settings > General & Privacy > Start Screen Option (or Smart Features)
+   Turn off Autorun Smart Hub, Autorun Last App and any similar start option.
+4. Remove apps you do not use
+   Home > Apps > settings (gear) > choose an app > Delete
+   Apps with Delete greyed out are built in and stay.
+
+To undo: set DNS back to automatic, turn the options back on, reinstall apps from Apps.

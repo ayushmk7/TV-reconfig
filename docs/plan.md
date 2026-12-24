@@ -1,6 +1,7 @@
 # TV-Reconfig: design and plan
 
-Status: **steps 1 and 2 built, tested only against a fake TV.** Steps 3 to 5 not started.
+Status: **steps 1, 2 and 4 (Sony only) built, tested only against a fake TV.**
+Steps 3 and 5 not started.
 For personal use. Research date: 2026-12-24.
 
 ## Goal
@@ -10,9 +11,10 @@ would change, and on confirmation removes ads and bloat. Everything it does can
 be undone with one command.
 
 Supported first: [generic Android TV / Google TV](android-tv/README.md),
-[Sony](sony/README.md), [Insignia](insignia/README.md).
+[Sony](sony/README.md), [Insignia](insignia/README.md),
+[Samsung](samsung/README.md) (DNS check and guided steps only).
 
-**Non-goals:** root, custom firmware, Samsung/LG/Roku, YouTube or other in-app
+**Non-goals:** root, custom firmware, LG/Roku, YouTube or other in-app
 ads, our own launcher, a GUI.
 
 **Failure would be:** a TV that cannot reach its home screen, settings or HDMI
@@ -61,17 +63,19 @@ Dry run, nothing changed. Add --apply to continue.
 | `tvclean.py IP` | Detect and preview |
 | `tvclean.py IP --apply` | Make the previewed changes, reboot, check, undo if unhealthy |
 | `tvclean.py IP --apply --optional` | Also include the optional list |
-| `tvclean.py IP --apply --launcher FILE.apk` | Also replace the home screen (step 4, not built) |
+| `tvclean.py IP --launcher PACKAGE` | Sony: preview making an installed app the home screen; add `--apply` to do it |
+| ... `--apply --disable-stock` | Also disable the stock launcher, if the swap needs it |
 | `tvclean.py IP --apply --dns HOSTNAME` | Also set Private DNS (step 5, not built) |
 | `tvclean.py IP --restore` | Undo everything this tool changed |
 
 ## Detection
 
-Read over ADB, first match wins:
+A Samsung TV is recognised first, by its local API on port 8001. Otherwise,
+read over ADB, first match wins:
 
 1. `pm list features` contains `amazon.hardware.fire_tv` -> `insignia` (Fire TV)
 2. `ro.product.manufacturer` is `Sony` -> `sony`
-3. `pm list features` contains `android.software.leanback` -> `android-tv`
+3. `pm list features` contains `android.software.leanback` -> `android_tv`
 4. Anything else -> stop without changing anything
 
 Fire TVs may identify themselves as Amazon rather than by the brand on the
@@ -116,27 +120,26 @@ off, because open network debugging is itself a security risk.
 
 ```text
 TV-Reconfig/
-├── tvclean.py              all logic, standard library only
-├── test_tvclean.py         detection, list parsing, restore
-├── tvs/                    data only, one folder per TV type
-│   ├── android-tv/packages.txt
-│   ├── sony/packages.txt
-│   └── insignia/packages.txt
+├── tvclean.py              entry point: detects the TV, runs its script
+├── test_tvclean.py
+├── tvs/
+│   ├── adb.py              shared engine: disable, reboot check, restore
+│   ├── android_tv/         clean.py, packages.txt
+│   ├── sony/               clean.py (includes launcher swap), packages.txt
+│   ├── insignia/           clean.py, packages.txt
+│   └── samsung/            clean.py, domains.txt, steps.txt
 ├── state/                  saved TV state, git-ignored
-└── docs/
-    ├── plan.md             this file
-    ├── android-tv/README.md
-    ├── sony/README.md
-    └── insignia/README.md
+└── docs/                   plan.md and one folder per TV type
 ```
 
-TV folders hold data, not code, because the steps are identical. Sony loads the
-Android TV list and then its own. A list line is
+Each folder has its own script. The safety logic for Android-based TVs is shared
+in `adb.py`, so a fix there reaches all of them. Sony loads the Android TV list
+and then its own. A list line is
 `default|optional  PACKAGE  # what it does`.
 
 ## Build order
 
-The launcher sequence for step 4 is in the [Sony doc](sony/README.md#launcher-swap-feasible-not-built)
+The launcher sequence for step 4 is in the [Sony doc](sony/README.md#launcher-swap)
 and replaces safety rule 6 for Google TV.
 
 | Step | Work | Done when |

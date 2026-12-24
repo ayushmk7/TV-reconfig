@@ -29,7 +29,7 @@ ones they use.
 
 ## Home screen
 
-Only with `--launcher`, following the swap order in the [plan](../plan.md#safety-rules).
+`--launcher` currently works on [Sony](../sony/README.md#launcher-swap) only.
 
 | Package | Role |
 |---|---|

@@ -1,0 +1,14 @@
+# block|allow  DOMAIN  # purpose        Sources: docs/samsung/README.md
+# block = ads or tracking. allow = breaks apps or the store when blocked.
+block  samsungads.com                   # Samsung ads
+block  ads.samsungads.com               # Samsung ads
+block  config.samsungads.com            # Samsung ads
+block  events.samsungads.com            # Samsung ads
+block  samsungacr.com                   # screen recognition
+block  log-config.samsungacr.com        # screen recognition
+block  log-ingestion.samsungacr.com     # screen recognition
+block  rtb.adgrx.com                    # home screen ads
+block  tvx.adgrx.com                    # home screen ads
+allow  lcprd1.samsungcloudsolution.net  # app downloads, Smart Hub connection test
+allow  osb.samsungqbe.com               # app store
+allow  osb-apps.samsungqbe.com          # app store
