@@ -1,0 +1,7 @@
+# default|optional  PACKAGE  # purpose        Sources: docs/insignia/README.md
+default   com.amazon.tv.acr               # recognises what is on screen, for tracking
+optional  com.amazon.tv.alexadestination  # Alexa shopping
+optional  com.amazon.ags.app              # GameCircle
+optional  com.amazon.tv.tahoe             # FreeTime (children's profiles)
+optional  com.amazon.bueller.music        # Amazon Music
+optional  com.amazon.bueller.photos       # Amazon Photos

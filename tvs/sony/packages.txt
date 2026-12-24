@@ -1,0 +1,13 @@
+# default|optional  PACKAGE  # purpose        Sources: docs/sony/README.md
+# Loaded after the android-tv list. Purposes are inferred from package names.
+default   tv.samba.ssm                    # Samba TV, viewing recognition for ads
+default   tv.samba.ssm.ui                 # Samba TV screens
+default   com.sony.dtv.promos             # Sony promotions
+optional  com.sony.dtv.sonyselect         # Sony Select app picks
+optional  com.sony.dtv.sonybugreportsys   # Sony bug reports
+optional  com.sony.dtv.customersupport    # customer support
+optional  com.sony.dtv.smarthelp          # help app
+optional  com.sony.dtv.helpguidecontents  # built-in manual
+optional  com.sony.dtv.livingfit          # Living Fit
+optional  com.sony.dtv.osat.music         # music app
+optional  com.sony.dtv.multiscreendemo    # shop demo

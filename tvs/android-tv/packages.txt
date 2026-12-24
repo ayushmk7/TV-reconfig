@@ -1,0 +1,9 @@
+# default|optional  PACKAGE  # purpose        Sources: docs/android-tv/README.md
+default   com.google.android.feedback                    # usage reporting
+default   com.android.tv.feedbackconsent                 # usage reporting
+default   com.android.adservices.api                     # ads and personalisation
+default   com.android.ondevicepersonalization.services   # ads and personalisation
+default   com.android.federatedcompute.services          # ads and personalisation
+optional  com.google.android.videos                      # Google Play Movies & TV
+optional  com.google.android.play.games                  # Google Play Games
+optional  com.google.android.youtube.tvmusic             # YouTube Music
