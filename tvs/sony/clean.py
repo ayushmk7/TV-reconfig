@@ -21,6 +21,7 @@ def swap_home(tv, component, original, stock):
     path = adb.state_path(tv)
     state = adb.load_state(path)
     state.setdefault("home", original)
+    state["launcher"] = component
     adb.save_state(path, state)
     adb.set_home(tv, component)
     if stock:

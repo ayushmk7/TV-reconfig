@@ -17,19 +17,36 @@ NEVER = {
     "com.android.location.fused",
     "com.android.systemui",
     "com.android.tv.settings",
+    "com.android.vending",
     "com.google.android.apps.tv.dreamx",
     "com.google.android.apps.tv.launcherx",
+    "com.google.android.gms",
     "com.google.android.katniss",
     "com.google.android.tts",
     "com.google.android.tungsten.setupwraith",
+    "com.google.android.tv.remote.service",
     "com.google.android.webview",
+    "com.heytap.tv.livetv",
+    "com.mediatek.tv.service",
+    "com.mediatek.tvinput",
+    "com.mediatek.wwtv.tvcenter",
+    "com.oneplus.tv.factory",
+    "com.oneplus.tv.remote",
     "com.sony.dtv.b2b.hotelmode",
     "com.sony.dtv.demomode",
     "com.sony.dtv.tvx",
     "com.sony.rvu",
+    "com.tcl.inputmethod.international",
+    "com.tcl.providers.config",
+    "com.tcl.suspension",
+    "com.tcl.tv",
+    "com.tcl.tvinput",
+    "com.tcl.useragreement",
+    "org.droidtv.homeintentresolver",
 }
 SCALES = ("window_animation_scale", "transition_animation_scale", "animator_duration_scale")
 FAST = 0.5
+ADGUARD_HOST = "dns.adguard-dns.com"
 MARKER = "debug.tvclean"  # debug.* properties vanish on reboot, so this proves one happened
 RETRY_FOR = 300  # seconds to wait for a boot, or to keep trying a restore
 WATCH_FOR = 90   # seconds a booted TV must stay stable; raise for slow TVs
@@ -117,6 +134,11 @@ def set_home(tv, component):
     shell(tv, f"cmd package set-home-activity --user 0 {shlex.quote(component)}")
 
 
+def put_setting(tv, key, value):
+    shell(tv, f"settings delete global {shlex.quote(key)}" if value == "null"
+          else f"settings put global {shlex.quote(key)} {shlex.quote(value)}")
+
+
 def state_path(tv):
     serial = shell(tv, "getprop ro.serialno")
     if not re.fullmatch(r"[\w-]+", serial, re.ASCII):
@@ -168,6 +190,7 @@ def apply(tv, plan, settings):
     earlier = set(state["packages"])
     state["packages"] = sorted(earlier | set(plan))
     state["settings"] = {**settings, **state["settings"]}  # the first original value wins
+    state["wanted"] = {**state.get("wanted", {}), **{key: str(FAST) for key in settings}}
     save_state(path, state)  # before any change, so an interrupted run can be undone
 
     for package in plan:
@@ -176,7 +199,7 @@ def apply(tv, plan, settings):
         except TVError:
             pass  # judged by the re-read below
     for key in settings:
-        shell(tv, f"settings put global {key} {FAST}")
+        put_setting(tv, key, str(FAST))
 
     disabled = packages(tv, "-d")
     for package in plan:
@@ -244,8 +267,7 @@ def restore_once(tv):
     if left:
         raise TVError("still disabled: " + ", ".join(sorted(left)))
     for key, old in state["settings"].items():
-        shell(tv, f"settings delete global {shlex.quote(key)}" if old == "null"
-              else f"settings put global {shlex.quote(key)} {shlex.quote(old)}")
+        put_setting(tv, key, old)
     if "home" in state:  # after enabling packages, or there is nothing to switch to
         set_home(tv, state["home"])
     current = home(tv)
@@ -272,6 +294,84 @@ def restore(tv):
                 last = str(error)
                 print(f"Waiting for TV, retrying: {last}")
             time.sleep(3)
+
+
+def check(tv):
+    """Report what no longer matches the changes made earlier. Read-only."""
+    connect(tv)
+    path = state_path(tv)
+    if not path.exists():
+        raise Stop("No saved state for this TV, so there is nothing to compare.")
+    state = load_state(path)
+    active = packages(tv) - packages(tv, "-d")
+    drift = [f"{p} is on again" for p in state["packages"] if p in active]
+    for key, wanted in state.get("wanted", {}).items():
+        now = shell(tv, f"settings get global {key}")
+        if now != wanted:
+            drift.append(f"{key} is {now}, was set to {wanted}")
+    current = home(tv)
+    if state.get("launcher", current) != current:
+        drift.append(f"Home is {current or 'missing'}, was set to {state['launcher']}")
+    if not drift:
+        print("Everything this tool changed is still in place.")
+        return 0
+    for line in drift:
+        print(f"  {line}")
+    print("\nA firmware update can cause this. Run the same --apply command as before to redo it.")
+    return 1
+
+
+def resolves(tv):
+    """Can the TV itself look up a name? The ping does not need to be answered."""
+    return "PING example.com (" in shell(tv, "ping -c 1 -W 2 example.com 2>&1; true")
+
+
+def dns(tv, host, do_apply):
+    """Set Android's Private DNS, and put it back at once if lookups stop working."""
+    if (not re.fullmatch(r"[A-Za-z0-9-]+(\.[A-Za-z0-9-]+)+", host, re.ASCII)
+            or host.rsplit(".", 1)[1].isdigit()):
+        raise Stop(f"Android needs a DNS-over-TLS host name such as {ADGUARD_HOST}, not {host!r}.")
+    sdk = shell(tv, "getprop ro.build.version.sdk")
+    if not sdk.isdigit() or int(sdk) < 28:
+        raise Stop("Private DNS needs Android 9 or newer. Set the DNS server in the TV's network settings instead.")
+    wanted = {"private_dns_specifier": host, "private_dns_mode": "hostname"}
+    old = {key: shell(tv, f"settings get global {key}") for key in wanted}
+    if old == wanted:
+        print("Already set. Nothing to do.")
+        return 0
+    for key, value in wanted.items():
+        print(f"  set      {key}  {old[key]} -> {value}")
+    if not do_apply:
+        print("Dry run, nothing changed. Add --apply to make this change.")
+        return 0
+    if not resolves(tv):
+        raise Stop("The TV cannot look up names even now. Fix its internet connection first. Nothing changed.")
+
+    path = state_path(tv)
+    before = load_state(path) if path.exists() else None
+    state = load_state(path)
+    state["settings"] = {**old, **state["settings"]}  # the first original value wins
+    state["wanted"] = {**state.get("wanted", {}), **wanted}
+    save_state(path, state)
+    try:
+        for key, value in wanted.items():
+            put_setting(tv, key, value)
+        time.sleep(5)  # let Android drop its old DNS connection before judging
+        for _ in range(6):
+            if resolves(tv):
+                print(f"Lookups work through {host}. Check that your apps still play.\nTo undo: {undo_command(tv)}")
+                return 0
+            time.sleep(5)
+        for key, value in old.items():
+            put_setting(tv, key, value)
+    except TVError as error:
+        raise TVError(f"{error}\nStopped partway. To undo: {undo_command(tv)}")
+    if before is None:
+        path.unlink()
+    else:
+        save_state(path, before)
+    print(f"The TV could not look up names through {host}, so the old DNS setting was put back.")
+    return 1
 
 
 def undo_command(tv):

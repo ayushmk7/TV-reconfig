@@ -29,7 +29,7 @@ NEW_UI = NEW + "/.Main"
 class FakeTV:
     def __init__(self, maker="Sony", features=LEANBACK):
         self.props = {"ro.product.manufacturer": maker, "ro.product.model": "X",
-                      "ro.build.version.release": "12", "ro.serialno": "ABC123",
+                      "ro.build.version.release": "12", "ro.build.version.sdk": "31", "ro.serialno": "ABC123",
                       "sys.boot_completed": "1"}
         self.features = features
         self.installed = {ADS, FEEDBACK, "com.netflix.ninja", "com.already.off",
@@ -44,6 +44,8 @@ class FakeTV:
         self.poison = None       # disabling this package causes the failure below
         self.failure = "crash"   # crash | reboot | home | stuck
         self.dead_after_reboot = False
+        self.good_dns = {adb.ADGUARD_HOST}
+        self.internet = True
         self.flaky = 0           # fail this many shell calls
         self.online = True
         self.pid = 100
@@ -90,6 +92,10 @@ class FakeTV:
             return 0, "\n".join("package:" + n for n in sorted(names))
         if text == "dumpsys wifi":
             return 0, f"ID: 0 SSID: x cuid=1000 cname={self.wifi_owner} luid=1000"
+        if w[0] == "ping":
+            private = self.settings.get("private_dns_mode") == "hostname"
+            works = self.internet and (not private or self.settings["private_dns_specifier"] in self.good_dns)
+            return 0, "PING example.com (1.2.3.4) 56(84) bytes" if works else "ping: unknown host example.com"
         if w[0] == "pidof":
             if self.sick("crash"):
                 self.pid += 1
@@ -299,6 +305,58 @@ class Tests(unittest.TestCase):
         self.assertIn("healthy again", out)
         self.assert_original(tv)
 
+    def test_dns_set_and_restored(self):
+        tv = self.use(FakeTV())
+        self.assertEqual(self.cli("--dns")[0], 0)
+        self.assertEqual(tv.changes, [])  # preview
+        self.assertEqual(self.cli("--dns", "--apply")[0], 0)
+        self.assertEqual(tv.settings["private_dns_specifier"], adb.ADGUARD_HOST)
+        self.assertEqual(self.cli("--restore")[0], 0)
+        self.assert_original(tv)
+
+    def test_broken_dns_is_put_back_and_cleanup_kept(self):
+        tv = self.use(FakeTV())
+        self.cli("--dns", "dead.example.com", "--apply")
+        self.assert_original(tv)
+        self.assertEqual(list(self.state.iterdir()), [])
+        self.cli("--apply")
+        self.assertEqual(self.cli("--dns", "dead.example.com", "--apply")[0], 1)
+        self.assertNotIn("private_dns_mode", tv.settings)
+        self.assertIn(ADS, tv.disabled)
+        self.assertEqual(self.cli("--check")[0], 0)
+        self.cli("--restore")
+        self.assert_original(tv)
+
+    def test_dns_refusals_change_nothing(self):
+        def offline(tv): tv.internet = False
+        def old(tv): tv.props["ro.build.version.sdk"] = "26"
+        def fire(tv): tv.features = "feature:amazon.hardware.fire_tv"
+        def nothing(tv): pass
+        for problem, server in ((offline, "a.example.com"), (old, "a.example.com"), (fire, "a.example.com"),
+                                (nothing, "1.1.1.1"), (nothing, "a.b;reboot")):
+            with self.subTest(problem.__name__, server=server):
+                tv = self.use(FakeTV())
+                problem(tv)
+                self.assertEqual(self.cli("--dns", server, "--apply")[0], 1)
+                self.assertEqual(tv.changes, [])
+
+    def test_check_reports_what_an_update_undid(self):
+        tv = self.use(FakeTV())
+        self.assertEqual(self.cli("--check")[0], 1)  # nothing saved yet
+        self.cli("--apply")
+        self.cli("--dns", "--apply")
+        self.cli("--launcher", NEW, "--apply")
+        self.assertEqual(self.cli("--check")[0], 0)
+        tv.disabled.discard(ADS)
+        tv.settings["private_dns_mode"] = "off"
+        tv.home = STOCK_UI
+        tv.changes = []
+        code, out = self.cli("--check")
+        self.assertEqual(code, 1)
+        for expected in (f"{ADS} is on again", "private_dns_mode is off", f"Home is {STOCK_UI}"):
+            self.assertIn(expected, out)
+        self.assertEqual(tv.changes, [])
+
     def test_unknown_home_blocks_apply(self):
         tv = self.use(FakeTV())
         tv.home = ""
@@ -376,7 +434,8 @@ class Tests(unittest.TestCase):
             code, out = self.samsung_cli(lambda server, domain: everything)
             self.assertEqual(code, 1)
             self.assertNotIn("Enter manually", out)
-        for option in ("--apply", "--restore"):
+        self.assertEqual(self.samsung_cli(good, "--dns", "a.example.com")[0], 1)
+        for option in ("--apply", "--restore", "--check"):
             self.assertEqual(self.samsung_cli(good, option)[0], 1)
 
     def test_target_validation(self):

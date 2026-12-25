@@ -1,7 +1,7 @@
 # TV-Reconfig: design and plan
 
-Status: **steps 1, 2 and 4 (Sony only) built, tested only against a fake TV.**
-Steps 3 and 5 not started.
+Status: **steps 1, 2, 4 (Sony only) and 5 built, tested only against a fake TV.**
+Step 3 not started.
 For personal use. Research date: 2026-12-24.
 
 ## Goal
@@ -65,7 +65,8 @@ Dry run, nothing changed. Add --apply to continue.
 | `tvclean.py IP --apply --optional` | Also include the optional list |
 | `tvclean.py IP --launcher PACKAGE` | Sony: preview making an installed app the home screen; add `--apply` to do it |
 | ... `--apply --disable-stock` | Also disable the stock launcher, if the swap needs it |
-| `tvclean.py IP --apply --dns HOSTNAME` | Also set Private DNS (step 5, not built) |
+| `tvclean.py IP --dns [HOST]` | Android TV, Sony: preview ad-blocking DNS; add `--apply` to set it |
+| `tvclean.py IP --check` | Show what an update has undone |
 | `tvclean.py IP --restore` | Undo everything this tool changed |
 
 ## Detection
@@ -155,7 +156,7 @@ need real TVs. A profile stays marked untested until it passes step 3.
 
 ## Known limits
 
-- Firmware updates can turn packages back on. Run the tool again.
+- Firmware updates can turn packages back on. `--check` shows which.
 - Some users report a Google TV update that stops Projectivy taking over Home.
 - Disabling some setup or Wi-Fi packages can erase saved Wi-Fi networks.
 - Package names vary by model and firmware.

@@ -58,12 +58,15 @@ Status: **built, tested only against a fake TV.** Needs Google TV with
 |---|---|
 | Deepblue, A80CJ, Android 12 | Worked with both stock packages disabled |
 | Mustafa, BRAVIA, model not stated | Worked by setting Home, stock launcher enabled |
+| tv-detox, a BRAVIA | Setup app took Home until it was disabled as well |
+| tv-detox, some Chromecasts | Kept restarting with `launcherx` off until factory reset. One reason the swap is Sony only |
 | Mustafa, Hisense, Android TV 10 | Failed: Home button did nothing |
 
 Unknown: Android 13 and newer, and whether Google updates undo the swap.
 
 ## Sources
 
+- [tv-detox](https://github.com/Ansub/tv-detox)
 - [Deepblue_Bravia](https://github.com/mihawk-99/Deepblue_Bravia), [debloat.sh][debloat], [launcher install.sh](https://raw.githubusercontent.com/mihawk-99/Deepblue_Bravia/main/launcher/install.sh)
 - [Replace Google TV launcher without root](https://mustafa.net/2026/11/01/replace-google-tv-launcher-without-root/)
 - [Reddit debloat guide](https://lr.in.psf.lt/r/bravia/comments/czuo7q/guide_android_tv_debloat_and_customization) and [Sony community thread](https://community.sony.bg/t5/android-tv/disabling-system-apps-via-adb/td-p/2403349): seen in search results only

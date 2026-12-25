@@ -39,14 +39,30 @@ Not included:
 
 ## Home screen
 
-**The Amazon home screen and its ads stay.** Fire OS does not let another launcher
-own the Home button. `--launcher` must refuse to run on this profile. Turning off
-the ad and autoplay options in the TV's own settings is the safe improvement.
+**This tool leaves the Amazon home screen and its ads in place**, and `--launcher`
+refuses to run. Amazon's launcher is a protected package and Fire OS has no
+working default-launcher setting, so the Sony method cannot work here.
+
+A workaround does exist. [dumbtv's launcher][dumbtv] is an app that watches for
+Amazon's home screen and immediately puts itself in front. Its project lists these
+Insignia sets as passing its setup, without saying whether each used the launcher:
+
+| Model code | Sets | Fire OS |
+|---|---|---|
+| `AFTEAMR311` | Fire TV Edition | 6.7 |
+| `AFTJMST12` | NS-43DF710NA19 | 6.7 |
+| `AFTDCT31` | F30 50"/58", DF710 65" | 7.7 |
+| `AFTMD002` | Fire TV Edition | 7.7 |
+| `AFTHY7ABBA` | F50 50"/55" | 8.1 |
+
+Doing this ourselves would mean writing and maintaining an Android app. dumbtv's
+launcher can be installed without the rest of dumbtv, so use that if wanted. It is
+separate from this tool: `--restore` does not remove it, and it has its own undo.
 
 ## Speed
 
 Same animation settings as [Android TV](../android-tv/README.md#speed-and-dns).
-Private DNS is not offered until confirmed to work on Fire OS.
+`--dns` refuses to run: Private DNS is not confirmed to work on Fire OS.
 
 ## Manual recovery
 
@@ -61,3 +77,6 @@ adb shell pm enable --user 0 com.amazon.tv.acr
 - [SSD Nodes debloat guide](https://www.ssdnodes.com/learn/debloat-android-tv-with-claude-code)
 - [PCWorld on debloating risks](https://www.pcworld.com/article/3266473/please-dont-use-ai-hacks-to-debloat-your-tv.html)
 - [Insignia F50 listing](https://bestbuy.com/product/insignia-50-class-f50-series-led-4k-uhd-smart-fire-tv/J2FPJKSFV4)
+- [dumbtv launcher][dumbtv] and [tested models](https://github.com/humblemuzzu/dumbtv)
+
+[dumbtv]: https://github.com/humblemuzzu/dumbtv/blob/main/launcher/README.md

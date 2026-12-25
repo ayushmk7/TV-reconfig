@@ -1,4 +1,5 @@
 """Samsung (Tizen): check an ad-blocking DNS server, then print the steps for the TV."""
+import ipaddress
 import json
 import secrets
 import socket
@@ -86,7 +87,12 @@ def check(device, server):
 
 
 def run(device, args):
-    if args.apply or args.restore or args.launcher or args.optional:
+    if args.apply or args.restore or args.check or args.launcher or args.optional:
         raise Stop("Samsung TVs cannot be changed remotely. Run again with only the IP "
                    "to get the steps, including how to undo them.")
-    return check(device, args.dns or ADGUARD)
+    server = args.dns or ADGUARD
+    try:
+        ipaddress.IPv4Address(server)
+    except ValueError:
+        raise Stop(f"Samsung needs a DNS server's IPv4 address, not {server!r}.")
+    return check(device, server)

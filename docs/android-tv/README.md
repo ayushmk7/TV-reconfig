@@ -44,9 +44,16 @@ different launcher package. If `launcherx` is absent, the swap must stop.
 
 - Set `window_animation_scale`, `transition_animation_scale` and
   `animator_duration_scale` to `0.5`.
-- Optional Private DNS: `private_dns_mode` = `hostname` and
-  `private_dns_specifier` = an ad-blocking host such as `dns.adguard-dns.com`.
-  This can break some apps, so it is never on by default.
+- Optional ad-blocking DNS, Android 9 and newer, also on Sony:
+
+  ```sh
+  python3 tvclean.py TV_IP --dns            # preview, uses AdGuard
+  python3 tvclean.py TV_IP --dns --apply
+  ```
+
+  The TV must still be able to look up names afterwards, or the old setting is put
+  back within about a minute. It can break some apps, and AdGuard sees the names the
+  TV looks up, so it is never on by default. It does not block YouTube ads.
 
 ## Manual recovery
 
